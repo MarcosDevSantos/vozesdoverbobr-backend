@@ -22,7 +22,7 @@ export class UsersService {
     if (!validPassword) {
       throw new UnauthorizedException();
     }
-    const payload = { sub: user.id, username: user.nome };
+    const payload = { sub: user.id, username: user.nome, email: user.email };
 
     return {
       access_token: await this.jwtService.signAsync(payload),

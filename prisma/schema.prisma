@@ -25,9 +25,16 @@ model User {
 }
 
 model JornadaDeMissas {
-  id     Int      @id @default(autoincrement())
-  date   DateTime
-
+  id        Int        @id @default(autoincrement())
+  name      String
   userEmail String
-  user   User     @relation(fields: [userEmail], references: [email])
+  user      User       @relation(fields: [userEmail], references: [email])
+  dates     MissaDate[]
+}
+
+model MissaDate {
+  id              Int             @id @default(autoincrement())
+  date            DateTime  
+  jornadaId       Int
+  jornada          JornadaDeMissas @relation(fields: [jornadaId], references: [id])
 }

@@ -9,12 +9,19 @@ export class UsersRepository implements UsersRepositoryInterface {
 
   public async createUser(user: User) {
     try {
-      await this.prismaService.user.create({
+      const result = await this.prismaService.user.create({
         data: {
           nome: user.nome,
           email: user.email,
           telefone: user.telefone,
           password: user.senha,
+        },
+      });
+
+      await this.prismaService.jornadaDeMissas.create({
+        data: {
+          name: result.nome,
+          userEmail: result.email,
         },
       });
 

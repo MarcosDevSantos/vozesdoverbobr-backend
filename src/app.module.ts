@@ -14,6 +14,9 @@ import { loginUserUseCase } from './useCase/loginUserUseCase';
 import { JwtModule } from '@nestjs/jwt';
 import { jwtConstants } from './constants/jwtConstant';
 import { AuthGuard } from './auth/authGuard';
+import { findDaysJornadaDeMissaUseCase } from './useCase/findDaysJornadaDeMissaUseCase';
+import { clearDaysJornadaDeMissaUseCase } from './useCase/clearDaysJornadaDeMissaUseCase';
+import { QuantityPersonsByDateJornadaDeMissasUseCase } from './useCase/quantityPersonsByDateJornadaDeMIssasUseCase';
 @Module({
   imports: [
     ConfigModule.forRoot({
@@ -30,6 +33,9 @@ import { AuthGuard } from './auth/authGuard';
     JornadaDeMissasRepository,
     JornadaDeMissasService,
     ImpawnJornadaDeMissasUseCase,
+    findDaysJornadaDeMissaUseCase,
+    clearDaysJornadaDeMissaUseCase,
+    QuantityPersonsByDateJornadaDeMissasUseCase,
     PrismaService,
     UsersRepository,
     UsersService,
