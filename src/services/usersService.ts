@@ -1,7 +1,7 @@
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { UsersRepository } from '../repositories/usersRepository';
 import { User } from '../interfaces/UsersRepository';
-import * as argon2 from 'argon2';
+import * as bcrypt from 'bcryptjs';
 import { JwtService } from '@nestjs/jwt';
 
 @Injectable()
@@ -18,7 +18,7 @@ export class UsersService {
       throw new UnauthorizedException('user_not_found');
     }
 
-    const validPassword = await argon2.verify(user?.password, pass);
+    const validPassword = await bcrypt.compare(pass, user.password);
     if (!validPassword) {
       throw new UnauthorizedException();
     }
@@ -32,7 +32,7 @@ export class UsersService {
   public async createUser(user: User) {
     const formattedUser = {
       ...user,
-      senha: await argon2.hash(user.senha),
+      senha: await bcrypt.hash(user.senha, 10),
     };
 
     return this.usersRepository.createUser(formattedUser);
