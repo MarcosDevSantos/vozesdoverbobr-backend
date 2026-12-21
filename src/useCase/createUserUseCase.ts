@@ -1,5 +1,4 @@
 import { Injectable } from '@nestjs/common';
-import { JornadaDeMissasService } from '../services/JornadaDeMIssasService';
 import { UsersService } from '../services/usersService';
 import { User } from '../interfaces/UsersRepository';
 

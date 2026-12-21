@@ -1,7 +1,5 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Get a free hosted Postgres database in seconds: `npx create-db`
+// Prisma schema — Vozes do Verbo
+// Docs: https://pris.ly/d/prisma-schema
 
 generator client {
   provider = "prisma-client"
@@ -12,29 +10,93 @@ datasource db {
   provider = "mysql"
 }
 
+enum Role {
+  USER
+  ADMIN
+}
 
+enum CodeType {
+  EMAIL_VERIFICATION
+  PASSWORD_RESET
+}
 
 model User {
-  id       Int      @id @default(autoincrement())
+  id       Int    @id @default(autoincrement())
   nome     String
-  email    String   @unique
+  email    String @unique
   password String
   telefone String
+  role     Role   @default(USER)
+  /// Contas antigas ficam como verificadas (default true). Contas novas são
+  /// criadas com `false` e só entram depois de confirmar o código por e-mail.
+  emailVerified Boolean  @default(true)
+  createdAt     DateTime @default(now())
 
-  jornadas JornadaDeMissas[]
+  jornadas     JornadaDeMissas[]
+  codes        VerificationCode[]
+  publications Publication[]
+}
+
+/// Códigos de 6 dígitos enviados por e-mail (confirmação e redefinição de senha).
+model VerificationCode {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      CodeType
+  codeHash  String
+  expiresAt DateTime
+  attempts  Int      @default(0)
+  createdAt DateTime @default(now())
+
+  @@index([userId, type])
 }
 
 model JornadaDeMissas {
-  id        Int        @id @default(autoincrement())
+  id        Int         @id @default(autoincrement())
   name      String
   userEmail String
-  user      User       @relation(fields: [userEmail], references: [email])
+  user      User        @relation(fields: [userEmail], references: [email])
   dates     MissaDate[]
 }
 
 model MissaDate {
-  id              Int             @id @default(autoincrement())
-  date            DateTime  
-  jornadaId       Int
-  jornada          JornadaDeMissas @relation(fields: [jornadaId], references: [id])
+  id        Int             @id @default(autoincrement())
+  /// Apenas o dia (sem horário): evita divergências de fuso entre usuários.
+  date      DateTime        @db.Date
+  jornadaId Int
+  jornada   JornadaDeMissas @relation(fields: [jornadaId], references: [id])
+
+  @@unique([jornadaId, date])
+}
+
+model Publication {
+  id          Int       @id @default(autoincrement())
+  slug        String    @unique
+  title       String
+  excerpt     String    @db.VarChar(500)
+  category    String
+  /// Parágrafos separados por linha em branco. "## " = subtítulo, "> " = citação.
+  content     String    @db.MediumText
+  coverImage  String?
+  published   Boolean   @default(false)
+  publishedAt DateTime?
+  authorId    Int?
+  author      User?     @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([published, publishedAt])
+}
+
+model GalleryImage {
+  id        Int      @id @default(autoincrement())
+  path      String
+  caption   String
+  alt       String?
+  category  String
+  featured  Boolean  @default(false)
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+
+  @@index([category])
 }

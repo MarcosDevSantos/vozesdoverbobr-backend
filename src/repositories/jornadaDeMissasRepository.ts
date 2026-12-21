@@ -2,114 +2,93 @@ import { Injectable } from '@nestjs/common';
 
 import { JornadaDeMissasRepositoryInterface } from '../interfaces/JornadaDeMIssasRepository';
 import { PrismaService } from '../services/prismaService';
+import { formatDay } from '../utils/dates';
 
 @Injectable()
 export class JornadaDeMissasRepository implements JornadaDeMissasRepositoryInterface {
   constructor(private readonly prismaService: PrismaService) {}
 
-  public async impawn(userEmail: string, date: Date[]) {
-    try {
-      const jornadaId = await this.prismaService.jornadaDeMissas.findFirst({
-        where: {
-          userEmail: userEmail,
-        },
-      });
+  /** Jornada do usuário (cria se ainda não existir — contas antigas). */
+  private async getOrCreateJornada(userEmail: string) {
+    const existing = await this.prismaService.jornadaDeMissas.findFirst({
+      where: { userEmail },
+      select: { id: true },
+    });
+    if (existing) return existing;
 
-      if (!jornadaId?.id) {
-        return { success: false };
-      }
+    const user = await this.prismaService.user.findUnique({
+      where: { email: userEmail },
+      select: { nome: true },
+    });
+    return this.prismaService.jornadaDeMissas.create({
+      data: { userEmail, name: user?.nome ?? userEmail },
+      select: { id: true },
+    });
+  }
 
-      await this.prismaService.missaDate.createMany({
-        data: date.map((date) => ({
-          date,
-          jornadaId: jornadaId.id,
-        })) as any,
+  /** Troca, de forma atômica, todos os dias do usuário pelos informados. */
+  public async setDays(userEmail: string, dates: Date[]) {
+    const jornada = await this.getOrCreateJornada(userEmail);
+
+    await this.prismaService.$transaction([
+      this.prismaService.missaDate.deleteMany({
+        where: { jornadaId: jornada.id },
+      }),
+      this.prismaService.missaDate.createMany({
+        data: dates.map((date) => ({ date, jornadaId: jornada.id })),
         skipDuplicates: true,
-      });
+      }),
+    ]);
 
-      return {
-        success: true,
-      };
-    } catch (e: any) {
-      console.error(e);
-      throw new Error(e);
-    }
+    return dates.map(formatDay).sort();
   }
 
-  public async clearDays(email: string) {
-    try {
-      const result = await this.prismaService.jornadaDeMissas.findFirst({
-        where: {
-          userEmail: email,
-        },
-      });
+  public async clearDays(userEmail: string) {
+    const jornada = await this.prismaService.jornadaDeMissas.findFirst({
+      where: { userEmail },
+      select: { id: true },
+    });
+    if (!jornada) return { success: false };
 
-      if (!result?.id) {
-        return {
-          success: false,
-        };
-      }
-
-      await this.prismaService.missaDate.deleteMany({
-        where: {
-          jornadaId: result?.id,
-        },
-      });
-
-      return {
-        success: true,
-      };
-    } catch (e: any) {
-      throw new Error(e);
-    }
+    await this.prismaService.missaDate.deleteMany({
+      where: { jornadaId: jornada.id },
+    });
+    return { success: true };
   }
 
+  /** Quantas pessoas se comprometeram em cada dia (uma única consulta). */
   public async quantityPersonsByDay(dates: Date[]) {
-    try {
-      const result = await Promise.all(
-        dates.map(async (date) => {
-          const quantity = await this.prismaService.missaDate.count({
-            where: {
-              date,
-            },
-          });
+    if (dates.length === 0) return [];
 
-          return {
-            date,
-            quantity,
-          };
-        }),
-      );
+    const groups = await this.prismaService.missaDate.groupBy({
+      by: ['date'],
+      where: { date: { in: dates } },
+      _count: { _all: true },
+    });
 
-      return result;
-    } catch (e: any) {
-      throw new Error(e);
-    }
+    const counts = new Map(
+      groups.map((g) => [formatDay(g.date), g._count._all] as const),
+    );
+
+    return dates.map((date) => {
+      const day = formatDay(date);
+      return { date: day, quantity: counts.get(day) ?? 0 };
+    });
   }
 
-  public async findDays(email: string) {
-    try {
-      const result = await this.prismaService.jornadaDeMissas.findFirst({
-        where: {
-          userEmail: email,
-        },
-      });
+  public async findDays(userEmail: string) {
+    const days = await this.prismaService.missaDate.findMany({
+      where: { jornada: { userEmail } },
+      select: { date: true },
+      orderBy: { date: 'asc' },
+    });
+    return days.map((d) => formatDay(d.date));
+  }
 
-      if (!result?.id) {
-        return [];
-      }
-
-      const daysResult = await this.prismaService.missaDate.findMany({
-        where: {
-          jornadaId: result?.id,
-        },
-      });
-
-      return daysResult.map((day) => {
-        return day.date;
-      });
-    } catch (e: any) {
-      throw new Error(e);
-    }
+  /** Total de compromissos a partir de uma data (painel admin). */
+  public async countFrom(date: Date) {
+    return this.prismaService.missaDate.count({
+      where: { date: { gte: date } },
+    });
   }
 }

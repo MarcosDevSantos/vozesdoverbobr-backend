@@ -5,19 +5,23 @@ import { JornadaDeMissasRepository } from '../repositories/jornadaDeMissasReposi
 export class JornadaDeMissasService {
   constructor(private jornadaDeMissasRepository: JornadaDeMissasRepository) {}
 
-  public impawn(userEmail: string, date: Date[]) {
-    return this.jornadaDeMissasRepository.impawn(userEmail, date);
+  public setDays(userEmail: string, dates: Date[]) {
+    return this.jornadaDeMissasRepository.setDays(userEmail, dates);
   }
 
-  public findDays(email: string) {
-    return this.jornadaDeMissasRepository.findDays(email);
+  public findDays(userEmail: string) {
+    return this.jornadaDeMissasRepository.findDays(userEmail);
   }
 
-  public clearDays(email: string) {
-    return this.jornadaDeMissasRepository.clearDays(email);
+  public clearDays(userEmail: string) {
+    return this.jornadaDeMissasRepository.clearDays(userEmail);
   }
 
   public quantityPersonsByDay(dates: Date[]) {
     return this.jornadaDeMissasRepository.quantityPersonsByDay(dates);
+  }
+
+  public countFrom(date: Date) {
+    return this.jornadaDeMissasRepository.countFrom(date);
   }
 }

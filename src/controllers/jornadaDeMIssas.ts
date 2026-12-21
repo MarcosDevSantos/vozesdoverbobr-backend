@@ -1,17 +1,27 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   HttpStatus,
-  Param,
   Post,
+  Put,
+  UseGuards,
 } from '@nestjs/common';
+import { AuthGuard, type JwtPayload } from '../auth/authGuard';
+import { CurrentUser } from '../auth/currentUser';
 import { ImpawnJornadaDeMissasUseCase } from '../useCase/impawnJornadaDeMissasUseCase';
 import { findDaysJornadaDeMissaUseCase } from '../useCase/findDaysJornadaDeMissaUseCase';
 import { clearDaysJornadaDeMissaUseCase } from '../useCase/clearDaysJornadaDeMissaUseCase';
 import { QuantityPersonsByDateJornadaDeMissasUseCase } from '../useCase/quantityPersonsByDateJornadaDeMIssasUseCase';
+import { parseDays } from '../utils/dates';
 
+/**
+ * Datas sempre no formato "AAAA-MM-DD".
+ * Os endpoints "/me" usam o usuário do token — ninguém consegue ler ou
+ * alterar os compromissos de outra pessoa.
+ */
 @Controller('/jornadaDeMissas')
 export class JornadaDeMissasController {
   constructor(
@@ -21,27 +31,40 @@ export class JornadaDeMissasController {
     private readonly quantityPersonsByDateJornadaDeMissasUseCase: QuantityPersonsByDateJornadaDeMissasUseCase,
   ) {}
 
-  @Post('/impawn')
-  @HttpCode(HttpStatus.OK)
-  impawn(@Body() body: { email: string; date: Date[] }) {
-    return this.impawnJornadaDeMissasUseCase.execute(body.email, body.date);
+  /** Dias marcados pelo usuário logado. */
+  @UseGuards(AuthGuard)
+  @Get('/me')
+  findMyDays(@CurrentUser() user: JwtPayload) {
+    return this.findDaysJornadaDeMissasUseCase.execute(user.email);
   }
 
-  @Get('/find-days/:email')
+  /** Substitui todos os dias do usuário logado. Body: { dates: string[] } */
+  @UseGuards(AuthGuard)
+  @Put('/me')
   @HttpCode(HttpStatus.OK)
-  findDays(@Param('email') email: string) {
-    return this.findDaysJornadaDeMissasUseCase.execute(email);
+  setMyDays(
+    @CurrentUser() user: JwtPayload,
+    @Body() body: { dates?: unknown },
+  ) {
+    return this.impawnJornadaDeMissasUseCase.execute(
+      user.email,
+      parseDays(body?.dates),
+    );
   }
 
-  @Post('/clear-days/:email')
+  @UseGuards(AuthGuard)
+  @Delete('/me')
   @HttpCode(HttpStatus.OK)
-  clearDays(@Param('email') email: string) {
-    return this.clearDaysJornadaDeMissasUseCase.execute(email);
+  clearMyDays(@CurrentUser() user: JwtPayload) {
+    return this.clearDaysJornadaDeMissasUseCase.execute(user.email);
   }
 
+  /** Público: quantas pessoas em cada dia. Body: { dates: string[] } */
   @Post('/quantity-persons')
   @HttpCode(HttpStatus.OK)
-  quantityPersons(@Body() body: { dates: Date[] }) {
-    return this.quantityPersonsByDateJornadaDeMissasUseCase.execute(body.dates);
+  quantityPersons(@Body() body: { dates?: unknown }) {
+    return this.quantityPersonsByDateJornadaDeMissasUseCase.execute(
+      parseDays(body?.dates, 62),
+    );
   }
 }

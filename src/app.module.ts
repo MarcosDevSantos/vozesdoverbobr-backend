@@ -1,47 +1,75 @@
 import { Module } from '@nestjs/common';
-
-import { PrismaService } from './services/prismaService';
 import { ConfigModule } from '@nestjs/config';
-import { JornadaDeMissasRepository } from './repositories/jornadaDeMissasRepository';
-import { JornadaDeMissasService } from './services/JornadaDeMIssasService';
-import { ImpawnJornadaDeMissasUseCase } from './useCase/impawnJornadaDeMissasUseCase';
-import { UsersRepository } from './repositories/usersRepository';
-import { UsersService } from './services/usersService';
-import { createUserUseCase } from './useCase/createUserUseCase';
-import { JornadaDeMissasController } from './controllers/jornadaDeMIssas';
-import { UsersController } from './controllers/users';
-import { loginUserUseCase } from './useCase/loginUserUseCase';
 import { JwtModule } from '@nestjs/jwt';
-import { jwtConstants } from './constants/jwtConstant';
+
+import { AdminGuard } from './auth/adminGuard';
 import { AuthGuard } from './auth/authGuard';
-import { findDaysJornadaDeMissaUseCase } from './useCase/findDaysJornadaDeMissaUseCase';
+import { getJwtSecret, JWT_EXPIRES_IN } from './constants/jwtConstant';
+import { AdminController } from './controllers/admin';
+import { GalleryController } from './controllers/gallery';
+import { JornadaDeMissasController } from './controllers/jornadaDeMIssas';
+import { PublicationsController } from './controllers/publications';
+import { UsersController } from './controllers/users';
+import { JornadaDeMissasRepository } from './repositories/jornadaDeMissasRepository';
+import { UsersRepository } from './repositories/usersRepository';
+import { CodesService } from './services/codesService';
+import { GalleryService } from './services/galleryService';
+import { JornadaDeMissasService } from './services/JornadaDeMIssasService';
+import { MailService } from './services/mailService';
+import { PrismaService } from './services/prismaService';
+import { PublicationsService } from './services/publicationsService';
+import { StorageService } from './services/storageService';
+import { UsersService } from './services/usersService';
 import { clearDaysJornadaDeMissaUseCase } from './useCase/clearDaysJornadaDeMissaUseCase';
+import { createUserUseCase } from './useCase/createUserUseCase';
+import { findDaysJornadaDeMissaUseCase } from './useCase/findDaysJornadaDeMissaUseCase';
+import { ImpawnJornadaDeMissasUseCase } from './useCase/impawnJornadaDeMissasUseCase';
+import { loginUserUseCase } from './useCase/loginUserUseCase';
 import { QuantityPersonsByDateJornadaDeMissasUseCase } from './useCase/quantityPersonsByDateJornadaDeMIssasUseCase';
+
 @Module({
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
     }),
-    JwtModule.register({
+    JwtModule.registerAsync({
       global: true,
-      secret: jwtConstants.secret,
-      signOptions: { expiresIn: '2d' },
+      useFactory: () => ({
+        secret: getJwtSecret(),
+        signOptions: { expiresIn: JWT_EXPIRES_IN },
+      }),
     }),
   ],
-  controllers: [JornadaDeMissasController, UsersController],
+  controllers: [
+    JornadaDeMissasController,
+    UsersController,
+    PublicationsController,
+    GalleryController,
+    AdminController,
+  ],
   providers: [
+    PrismaService,
+    MailService,
+    StorageService,
+    CodesService,
+    // Jornada de Missas
     JornadaDeMissasRepository,
     JornadaDeMissasService,
     ImpawnJornadaDeMissasUseCase,
     findDaysJornadaDeMissaUseCase,
     clearDaysJornadaDeMissaUseCase,
     QuantityPersonsByDateJornadaDeMissasUseCase,
-    PrismaService,
+    // Usuários
     UsersRepository,
     UsersService,
     createUserUseCase,
     loginUserUseCase,
+    // Conteúdo
+    PublicationsService,
+    GalleryService,
+    // Guards
     AuthGuard,
+    AdminGuard,
   ],
 })
 export class AppModule {}

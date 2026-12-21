@@ -1,7 +1,5 @@
 import { Injectable } from '@nestjs/common';
 import { JornadaDeMissasService } from '../services/JornadaDeMIssasService';
-import { UsersService } from '../services/usersService';
-import { User } from '../interfaces/UsersRepository';
 
 @Injectable()
 export class findDaysJornadaDeMissaUseCase {
@@ -9,7 +7,7 @@ export class findDaysJornadaDeMissaUseCase {
     private readonly jornadaDeMissasService: JornadaDeMissasService,
   ) {}
 
-  async execute(email: string) {
-    return await this.jornadaDeMissasService.findDays(email);
+  async execute(userEmail: string) {
+    return await this.jornadaDeMissasService.findDays(userEmail);
   }
 }
