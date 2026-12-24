@@ -57,7 +57,7 @@ export class JornadaDeMissasRepository implements JornadaDeMissasRepositoryInter
   }
 
   /** Quantas pessoas se comprometeram em cada dia (uma única consulta). */
-  public async quantityPersonsByDay(dates: Date[]) {
+  public async quantityPersonsByDay(dates: Date[]): Promise<{ date: string; quantity: number }[]> {
     if (dates.length === 0) return [];
 
     const groups = await this.prismaService.missaDate.groupBy({
@@ -67,7 +67,7 @@ export class JornadaDeMissasRepository implements JornadaDeMissasRepositoryInter
     });
 
     const counts = new Map(
-      groups.map((g) => [formatDay(g.date), g._count._all] as const),
+      groups.map((g: any) => [formatDay(g.date), g._count._all] as const),
     );
 
     return dates.map((date) => {
@@ -82,7 +82,7 @@ export class JornadaDeMissasRepository implements JornadaDeMissasRepositoryInter
       select: { date: true },
       orderBy: { date: 'asc' },
     });
-    return days.map((d) => formatDay(d.date));
+    return days.map((d: any) => formatDay(d.date));
   }
 
   /** Total de compromissos a partir de uma data (painel admin). */

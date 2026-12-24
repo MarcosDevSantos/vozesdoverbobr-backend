@@ -124,7 +124,7 @@ export class PublicationsService {
     ]);
 
     return {
-      items: rows.map((r) => this.serialize(r, false)),
+      items: rows.map((r: any) => this.serialize(r, false)),
       total,
       page: params.page,
       pageSize: params.pageSize,
@@ -147,7 +147,7 @@ export class PublicationsService {
       orderBy: [{ updatedAt: 'desc' }],
       include: { author: { select: { nome: true } } },
     });
-    return rows.map((r) => this.serialize(r, false));
+    return rows.map((r: any) => this.serialize(r, false));
   }
 
   async getById(id: number) {

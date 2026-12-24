@@ -50,7 +50,7 @@ export class GalleryService {
       where: category ? { category } : undefined,
       orderBy: [{ sortOrder: 'asc' }, { createdAt: 'desc' }],
     });
-    return rows.map((r) => this.serialize(r));
+    return rows.map((r: any) => this.serialize(r));
   }
 
   async create(file: UploadedImage | undefined, input: GalleryInput) {
