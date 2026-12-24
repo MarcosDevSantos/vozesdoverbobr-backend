@@ -57,7 +57,9 @@ export class JornadaDeMissasRepository implements JornadaDeMissasRepositoryInter
   }
 
   /** Quantas pessoas se comprometeram em cada dia (uma única consulta). */
-  public async quantityPersonsByDay(dates: Date[]): Promise<{ date: string; quantity: number }[]> {
+  public async quantityPersonsByDay(
+    dates: Date[],
+  ): Promise<{ date: string; quantity: number }[]> {
     if (dates.length === 0) return [];
 
     const groups = await this.prismaService.missaDate.groupBy({
@@ -70,10 +72,11 @@ export class JornadaDeMissasRepository implements JornadaDeMissasRepositoryInter
       groups.map((g: any) => [formatDay(g.date), g._count._all] as const),
     );
 
-    return dates.map((date) => {
+    const result = dates.map((date) => {
       const day = formatDay(date);
       return { date: day, quantity: counts.get(day) ?? 0 };
     });
+    return result as { date: string; quantity: number }[];
   }
 
   public async findDays(userEmail: string) {

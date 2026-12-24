@@ -219,7 +219,7 @@ export class AdminController {
         createdAt: true,
       },
     });
-    return users.map((u) => ({
+    return users.map((u: any) => ({
       id: u.id,
       name: u.nome,
       email: u.email,
